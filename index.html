@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaveBot · Descarga TikTok, Instagram, Facebook y YouTube</title>
+<style>
+  :root{
+    --bg:#000; --panel:#121212; --panel2:#1e1e1e; --text:#fff; --muted:#a1a1a1;
+    --accent:#fff; --accent2:#d4d4d4; --ok:#d4d4d4; --err:#8a8a8a; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .app{max-width:760px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #222}
+  .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:800;
+    background:var(--accent);color:#000}
+  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.3px;color:#fff}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .chips{margin-left:auto;display:flex;gap:6px}
+  .chip{font-size:11px;padding:4px 8px;border-radius:99px;background:var(--panel2);color:var(--muted)}
+  #chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:85%;padding:12px 15px;border-radius:var(--radius);line-height:1.45;font-size:15px;
+    animation:pop .2s ease-out;word-wrap:break-word}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .bot{background:var(--panel);align-self:flex-start;border-bottom-left-radius:6px}
+  .user{background:#3a3a3a;align-self:flex-end;border-bottom-right-radius:6px}
+  .err{border:1px solid var(--err);color:#e5e5e5}
+  .typing span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;
+    background:var(--muted);animation:blink 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .card{display:flex;gap:12px;margin-top:4px}
+  .card img{width:96px;height:128px;object-fit:cover;border-radius:12px;background:#000;flex:none}
+  .card .meta{min-width:0}
+  .card .title{font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .card .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:6px;
+    background:#2a2a2a;color:#e5e5e5}
+  .speed{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--panel2)}
+  .speed .lbl{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .speed .lbl b{color:var(--text)}
+  .speed .lbl b{color:var(--accent2);font-size:15px}
+  .speed input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:9px;padding:0;border:0;
+    background:linear-gradient(90deg,var(--accent2) 0%,var(--accent2) var(--p,33%),#333 var(--p,33%));cursor:pointer}
+  .speed input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid #000;box-sizing:border-box}
+  .speed input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+  .ticks span{cursor:pointer}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button,.btn{font:inherit;border:0;cursor:pointer;border-radius:12px;padding:10px 14px;font-weight:600;color:#fff}
+  .btn-main{background:var(--accent);color:#000}
+  .btn-main:hover,.btn-alt:hover{filter:brightness(1.12)}
+  .btn-alt{background:var(--panel2)}
+  button:disabled{opacity:.55;cursor:progress}
+  form{display:flex;gap:10px;padding:14px 20px 20px;border-top:1px solid #222}
+  input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--panel2);border:1px solid #2f2f2f;
+    border-radius:14px;padding:13px 15px;outline:none}
+  input:focus{border-color:var(--accent2)}
+  .send{position:relative;background:var(--accent);color:#000;padding:0 22px;border-radius:8px;font-weight:800;letter-spacing:.3px;
+    transition:filter .12s}
+  .send:hover{filter:brightness(1.12)}
+  .foot{color:var(--muted);font-size:12px;text-align:center;padding:0 20px 14px}
+  @media (max-width:520px){.chips{display:none}.msg{max-width:94%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">♪</div>
+    <div>
+      <h1>SaveBot</h1>
+      <p>Videos sin marca de agua, en alta calidad</p>
+    </div>
+    <div class="chips"><span class="chip">TikTok</span><span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">YouTube</span></div>
+  </header>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <form id="form" autocomplete="off">
+    <input id="url" type="url" placeholder="Pega aquí el link de TikTok, Instagram, Facebook o YouTube…" required>
+    <button class="send" type="submit" id="sendBtn">Enviar</button>
+  </form>
+  <div class="foot">Descarga solo contenido tuyo o con permiso de su autor.</div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const form = document.getElementById('form');
+const input = document.getElementById('url');
+const sendBtn = document.getElementById('sendBtn');
+
+const PLATFORM_LABEL = {tiktok:'TikTok', instagram:'Instagram', facebook:'Facebook', youtube:'YouTube'};
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+function addMsg(who, content, extraClass=''){
+  const el = document.createElement('div');
+  el.className = `msg ${who} ${extraClass}`.trim();
+  if (typeof content === 'string') el.textContent = content; else el.appendChild(content);
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+function typing(){
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  return addMsg('bot', t);
+}
+function fmtDur(s){ if(!s) return ''; s=Math.round(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+
+async function getInfo(url){
+  const r = await fetch('/api/info', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url})});
+  const data = await r.json().catch(()=>({ok:false,error:'Respuesta no válida del servidor.'}));
+  if (!data.ok) throw new Error(data.error || 'Error desconocido');
+  return data;
+}
+
+async function download(url, kind, btn, speed=1){
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Descargando…';
+  try{
+    const r = await fetch(`/api/download?kind=${kind}&speed=${speed}&url=${encodeURIComponent(url)}`);
+    if (!r.ok){
+      const d = await r.json().catch(()=>({}));
+      throw new Error(d.error || 'No se pudo descargar.');
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+    const name = m ? decodeURIComponent(m[1]) : (kind==='audio'?'audio.mp3':'video.mp4');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    addMsg('bot', `✅ Listo: ${name} (${(blob.size/1048576).toFixed(1)} MB)`);
+  }catch(e){
+    addMsg('bot', '⚠️ ' + e.message, 'err');
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+function resultCard(url, info){
+  const wrap = document.createElement('div');
+  const intro = document.createElement('div');
+  intro.textContent = `Encontré tu video de ${PLATFORM_LABEL[info.platform] || ''} 👇`;
+  wrap.appendChild(intro);
+
+  const card = document.createElement('div'); card.className = 'card';
+  if (info.thumbnail){
+    const img = document.createElement('img');
+    img.src = info.thumbnail; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', ()=> img.remove());
+    card.appendChild(img);
+  }
+  const meta = document.createElement('div'); meta.className = 'meta';
+  const title = document.createElement('div'); title.className = 'title'; title.textContent = info.title;
+  const sub = document.createElement('div'); sub.className = 'sub';
+  const parts = [];
+  if (info.author) parts.push('@' + String(info.author).replace(/^@/,''));
+  if (info.duration) parts.push(fmtDur(info.duration));
+  sub.textContent = parts.join(' · ');
+  const badges = document.createElement('div'); badges.className = 'sub';
+  const b1 = document.createElement('span'); b1.className='badge'; b1.textContent='SIN MARCA';
+  badges.appendChild(b1);
+  if (info.height){ const b2=document.createElement('span'); b2.className='badge'; b2.textContent=`${info.height}p`; badges.appendChild(b2); }
+  meta.append(title, sub, badges);
+  card.appendChild(meta);
+  wrap.appendChild(card);
+
+  const actions = document.createElement('div'); actions.className = 'actions';
+  const bVideo = document.createElement('button'); bVideo.className='btn-main'; bVideo.textContent='⬇ Video HD (MP4)';
+
+  let speed = 1;
+  const isYT = info.platform === 'youtube';
+  const bAudio = document.createElement('button'); bAudio.className='btn-alt';
+  const labels = ()=>{
+    const tag = speed===1 ? '' : ` a ${speed}x`;
+    bVideo.textContent = '⬇ Video HD (MP4)' + (isYT ? tag : '');
+    bAudio.textContent = '🎵 Audio MP3' + tag;
+  };
+  labels();
+  bVideo.addEventListener('click', ()=>download(url,'video',bVideo, isYT ? speed : 1));
+  bAudio.addEventListener('click', ()=>download(url,'audio',bAudio,speed));
+  actions.append(bVideo, bAudio);
+  wrap.appendChild(actions);
+
+  if (isYT){
+    // Barra de velocidad (0.5x a 2x) para descargar el MP3 o el MP4 ya acelerado o ralentizado
+    const sp = document.createElement('div'); sp.className = 'speed';
+    const lbl = document.createElement('div'); lbl.className = 'lbl';
+    const val = document.createElement('b');
+    lbl.append('⚡ Velocidad de descarga: ', val);
+    const range = document.createElement('input');
+    range.type='range'; range.min='0.5'; range.max='2'; range.step='0.05'; range.value='1';
+    range.setAttribute('aria-label','Velocidad');
+    const ticks = document.createElement('div'); ticks.className='ticks';
+    const update = ()=>{
+      speed = Math.round(parseFloat(range.value)*100)/100;
+      val.textContent = speed===1 ? 'Normal (1x)' : speed+'x';
+      range.style.setProperty('--p', ((speed-0.5)/1.5*100)+'%');
+      labels();
+    };
+    [0.5,0.75,1,1.25,1.5,1.75,2].forEach(v=>{
+      const t=document.createElement('span'); t.textContent = v===1?'1x':v+'x';
+      t.addEventListener('click', ()=>{ range.value=v; update(); });
+      ticks.appendChild(t);
+    });
+    range.addEventListener('input', update);
+    update();
+    sp.append(lbl, range, ticks);
+    wrap.appendChild(sp);
+  }
+  return wrap;
+}
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const url = input.value.trim();
+  if (!url) return;
+  addMsg('user', url);
+  input.value = '';
+  sendBtn.disabled = true;
+  const t = typing();
+  try{
+    const info = await getInfo(url);
+    t.remove();
+    addMsg('bot', resultCard(url, info));
+  }catch(err){
+    t.remove();
+    addMsg('bot', '⚠️ ' + err.message, 'err');
+  }finally{
+    sendBtn.disabled = false;
+    input.focus();
+  }
+});
+
+addMsg('bot', '¡Hola! 👋 Soy SaveBot. Pégame el link de un video de TikTok, Instagram, Facebook o YouTube y te lo doy sin marca de agua y en la mejor calidad, en MP4 o en MP3. Con YouTube además puedes elegir la velocidad de descarga ⚡');
+input.focus();
+</script>
+</body>
+</html>
