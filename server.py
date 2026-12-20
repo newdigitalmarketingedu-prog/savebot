@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 
-from flask import Flask, jsonify, request, send_file, send_from_directory, after_this_request
+from flask import Flask, jsonify, request, send_file, send_from_directory
 import yt_dlp
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -41,7 +41,13 @@ FORMAT_AUDIO = "ba/b"
 FORMAT_SORT = ["res", "vcodec:h264", "acodec:m4a"]
 MIN_SPEED, MAX_SPEED = 0.5, 2.0
 
-COOKIES_FILE = os.path.join(BASE_DIR, "cookies.txt")  # opcional, para Instagram/Facebook privados
+# Cookies opcionales (tu sesión) para videos restringidos o privados.
+# En Render: Environment > Secret Files > cookies.txt  (queda en /etc/secrets/cookies.txt)
+COOKIES_CANDIDATES = [
+    os.environ.get("COOKIES_FILE", ""),
+    "/etc/secrets/cookies.txt",
+    os.path.join(BASE_DIR, "cookies.txt"),
+]
 
 
 def detect_platform(url: str):
@@ -67,8 +73,13 @@ def base_opts():
             )
         },
     }
-    if os.path.isfile(COOKIES_FILE):
-        opts["cookiefile"] = COOKIES_FILE
+    for path in COOKIES_CANDIDATES:
+        if path and os.path.isfile(path):
+            # yt-dlp reescribe el archivo de cookies: usamos una copia temporal
+            tmp = os.path.join(tempfile.gettempdir(), "savebot_cookies.txt")
+            shutil.copyfile(path, tmp)
+            opts["cookiefile"] = tmp
+            break
     return opts
 
 
@@ -80,6 +91,9 @@ def friendly_error(e: Exception) -> str:
                 "Pon un archivo cookies.txt junto a server.py (ver README).")
     if "unsupported url" in low:
         return "Ese enlace no es compatible. Usa un link de TikTok, Instagram, Facebook o YouTube."
+    if "10231" in low or "10204" in low or "sensitive" in low:
+        return ("TikTok tiene este video restringido y solo lo muestra con sesión iniciada. "
+                "Añade tus cookies de TikTok (cookies.txt) al servidor para poder descargarlo (ver README).")
     if "not available" in low or "404" in low:
         return "El video no está disponible o fue eliminado."
     return "No pude procesar el enlace: " + msg.replace("ERROR: ", "")[:300]
