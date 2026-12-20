@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SaveBot · Descarga TikTok, Instagram, Facebook y YouTube</title>
+<title>Dezakato · Descarga TikTok, Instagram, Facebook y YouTube</title>
 <style>
   :root{
     --bg:#000; --panel:#121212; --panel2:#1e1e1e; --text:#fff; --muted:#a1a1a1;
@@ -69,9 +69,9 @@
 <body>
 <div class="app">
   <header>
-    <div class="logo">♪</div>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></div>
     <div>
-      <h1>SaveBot</h1>
+      <h1>Dezakato</h1>
       <p>Videos sin marca de agua, en alta calidad</p>
     </div>
     <div class="chips"><span class="chip">TikTok</span><span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">YouTube</span></div>
@@ -130,7 +130,7 @@ async function download(url, kind, btn, speed=1){
     const blob = await r.blob();
     const cd = r.headers.get('Content-Disposition') || '';
     const m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
-    const name = m ? decodeURIComponent(m[1]) : (kind==='audio'?'audio.mp3':'video.mp4');
+    const name = (m ? decodeURIComponent(m[1]) : (kind==='audio'?'audio.mp3':'video.mp4')).replace(/^SaveBot/, 'Dezakato');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
@@ -238,7 +238,7 @@ form.addEventListener('submit', async (e)=>{
   }
 });
 
-addMsg('bot', '¡Hola! 👋 Soy SaveBot. Pégame el link de un video de TikTok, Instagram, Facebook o YouTube y te lo doy sin marca de agua y en la mejor calidad, en MP4 o en MP3. Con YouTube además puedes elegir la velocidad de descarga ⚡');
+addMsg('bot', '¡Hola! 👋 Soy Dezakato. Pégame el link de un video de TikTok, Instagram, Facebook o YouTube y te lo doy sin marca de agua y en la mejor calidad, en MP4 o en MP3. Con YouTube además puedes elegir la velocidad de descarga ⚡');
 input.focus();
 </script>
 </body>
